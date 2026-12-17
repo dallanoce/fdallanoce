@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Piano ferie — Francesco Dallanoce</title>
+  <meta name="description" content="Ferie, ROL ed ex festività in ore: quanto maturi, quanto hai usato, cosa vedrai in busta paga e quanto ti resta a fine anno. Tutto nel browser.">
+
+  <link rel="canonical" href="/it/strumenti/ferie/">
+  <link rel="alternate" hreflang="it" href="/it/strumenti/ferie/">
+  <link rel="alternate" hreflang="en" href="/en/tools/leave-planner/">
+  <link rel="alternate" hreflang="x-default" href="/en/tools/leave-planner/">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/tema.js"></script>
+  <script src="/assets/js/i18n.js"></script>
+  <script src="/assets/js/layout.js"></script>
+</head>
+<body>
+
+<site-header></site-header>
+
+<!--
+  Gli id dei campi (anno, annue-ferie, residui-rol, mesi…) sono in italiano
+  anche nella pagina gemella inglese, ed è voluto: un solo file JavaScript,
+  ferie.js, serve tutti e due gli alberi.
+
+  I mesi del calendario e le righe del riepilogo li costruisce ferie.js:
+  qui ci sono le etichette, le intestazioni e le spiegazioni, che sono testo
+  della pagina e quindi vanno scritte nella lingua della pagina.
+-->
+<main id="contenuto" class="wrap wrap--wide page">
+
+  <h1 class="title title--page">Piano ferie</h1>
+  <p class="lede">
+    Ferie, ROL ed ex festività, in ore: quanto ne hai maturato, quanto ne hai
+    usato, e quanto te ne resta a fine anno con quello che hai in programma.
+  </p>
+
+  <div class="note">
+    <p>
+      Il conto si fa nel browser e il piano resta salvato solo su questo
+      computer, un anno per volta: puoi chiudere la pagina e ritrovarlo com'era.
+    </p>
+    <p>
+      La logica è quella della busta paga: ogni voce matura ogni mese un
+      dodicesimo della sua quota annua, e il saldo è il residuo dell'anno prima
+      più il maturato meno il goduto. Il tuo contratto può avere regole sue:
+      usalo per pianificare, non come conteggio ufficiale.
+    </p>
+  </div>
+
+
+  <p class="eyebrow">In breve</p>
+
+  <div class="stack">
+    <p class="muted" id="riferimento"></p>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="stat__key">Maturato a oggi</span>
+        <span class="stat__value" id="tot-maturato">—</span>
+        <span class="stat__note" id="nota-maturato"></span>
+      </div>
+      <div class="stat">
+        <span class="stat__key">Usato a oggi</span>
+        <span class="stat__value" id="tot-usato">—</span>
+        <span class="stat__note" id="nota-usato"></span>
+      </div>
+      <div class="stat">
+        <span class="stat__key">In programma</span>
+        <span class="stat__value" id="tot-pianificato">—</span>
+        <span class="stat__note" id="nota-pianificato"></span>
+      </div>
+      <div class="stat stat--hero" id="riquadro-fine">
+        <span class="stat__key">Saldo a fine anno</span>
+        <span class="stat__value" id="tot-fine">—</span>
+        <span class="stat__note" id="nota-fine"></span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table" id="tab-sintesi">
+        <thead>
+          <tr>
+            <th scope="col"><span class="visually-hidden">Ore</span></th>
+            <th class="table__num" scope="col">Ferie</th>
+            <th class="table__num" scope="col">ROL</th>
+            <th class="table__num" scope="col">Ex festività</th>
+            <th class="table__num" scope="col">Totale</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="note note--warn" id="avvisi" hidden></div>
+
+    <p class="muted">
+      Tutto in ore. Si legge dall'alto in basso come un estratto conto: il
+      saldo a fine anno è quello di oggi, più quello che deve ancora maturare,
+      meno quello che hai in programma. Il maturato a oggi comprende la quota
+      del mese in corso, che in busta paga compare già in questo mese.
+    </p>
+  </div>
+
+
+  <p class="eyebrow">Dati di partenza</p>
+
+  <details class="panel no-print" id="pannello-dati" open>
+    <summary class="panel__head">
+      <span class="panel__step">1</span>
+      <span class="panel__title">Anno e contratto</span>
+      <span class="panel__hint">Tutto in ore. Ogni anno ha il suo piano, salvato a parte.</span>
+    </summary>
+    <div class="panel__body">
+      <div class="form form--inline">
+        <div class="field">
+          <label class="field__label" for="anno">Anno</label>
+          <input class="field__input field__input--compact field__input--num" type="number"
+                 id="anno" min="2000" max="2100" step="1" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label class="field__label" for="ore-giorno">Ore di una giornata</label>
+          <input class="field__input field__input--compact field__input--num" type="text"
+                 inputmode="decimal" id="ore-giorno" data-campo="oreGiorno">
+        </div>
+        <div class="field">
+          <label class="field__label" for="assunzione">Data di assunzione</label>
+          <input class="field__input field__input--compact" type="date"
+                 id="assunzione" data-campo="assunzione">
+        </div>
+      </div>
+      <p class="field__hint">
+        Cambiando anno si apre il suo piano; un anno nuovo parte con le stesse
+        quote e residui a zero. La data di assunzione lasciala vuota se lavori
+        lì da prima dell'anno scelto. Se cade nell'anno, si matura dal mese
+        dell'assunzione, che conta solo se ci lavori almeno 15 giorni.
+      </p>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Voce</th>
+              <th class="table__num" scope="col">Maturano in un anno</th>
+              <th class="table__num" scope="col">Residuo dell'anno prima</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Ferie</th>
+              <td class="table__num">
+                <input class="field__input field__input--compact field__input--num field__input--sm"
+                       type="text" inputmode="decimal" id="annue-ferie" data-campo="annue.ferie"
+                       aria-label="Ferie: ore che maturano in un anno">
+                <span class="table__unit">h</span>
+              </td>
+              <td class="table__num">
+                <input class="field__input field__input--compact field__input--num field__input--sm"
+                       type="text" inputmode="decimal" id="residui-ferie" data-campo="residui.ferie"
+                       aria-label="Ferie: residuo dell'anno prima, in ore">
+                <span class="table__unit">h</span>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">ROL</th>
+              <td class="table__num">
+                <input class="field__input field__input--compact field__input--num field__input--sm"
+                       type="text" inputmode="decimal" id="annue-rol" data-campo="annue.rol"
+                       aria-label="ROL: ore che maturano in un anno">
+                <span class="table__unit">h</span>
+              </td>
+              <td class="table__num">
+                <input class="field__input field__input--compact field__input--num field__input--sm"
+                       type="text" inputmode="decimal" id="residui-rol" data-campo="residui.rol"
+                       aria-label="ROL: residuo dell'anno prima, in ore">
+                <span class="table__unit">h</span>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Ex festività</th>
+              <td class="table__num">
+                <input class="field__input field__input--compact field__input--num field__input--sm"
+                       type="text" inputmode="decimal" id="annue-exfest" data-campo="annue.exfest"
+                       aria-label="Ex festività: ore che maturano in un anno">
+                <span class="table__unit">h</span>
+              </td>
+              <td class="table__num">
+                <input class="field__input field__input--compact field__input--num field__input--sm"
+                       type="text" inputmode="decimal" id="residui-exfest" data-campo="residui.exfest"
+                       aria-label="Ex festività: residuo dell'anno prima, in ore">
+                <span class="table__unit">h</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="field__hint">
+        Le quote annue le dice il contratto; i valori di partenza (22 giorni di
+        ferie, 72 ore di ROL, 4 giorni di ex festività) sono solo un esempio.
+        Il residuo è il saldo di fine dicembre: lo trovi nella busta paga di
+        dicembre alla voce «Saldo», o in quella di gennaio come «Residuo AP».
+        Può essere negativo.
+      </p>
+    </div>
+  </details>
+
+
+  <p class="eyebrow">Calendario <span id="anno-calendario"></span></p>
+
+  <section class="stack" aria-label="Calendario">
+
+    <!-- Il pennello: cosa segna un clic su un giorno. Resta in vista
+         mentre si scorrono i mesi, con il saldo di fine anno accanto. -->
+    <div class="pennello no-print">
+      <div class="pennello__strumenti" role="group" aria-label="Cosa segna un clic su un giorno">
+        <button class="chip chip--voce tipo--ferie" type="button" data-pennello="ferie" aria-pressed="true">Ferie</button>
+        <button class="chip chip--voce tipo--rol" type="button" data-pennello="rol" aria-pressed="false">ROL</button>
+        <button class="chip chip--voce tipo--exfest" type="button" data-pennello="exfest" aria-pressed="false">Ex festività</button>
+        <button class="chip chip--voce tipo--cancella" type="button" data-pennello="cancella" aria-pressed="false">Cancella</button>
+        <label class="pennello__ore">
+          Ore
+          <input class="field__input field__input--compact field__input--num field__input--xs"
+                 type="text" inputmode="decimal" id="pennello-ore">
+        </label>
+      </div>
+      <p class="pennello__saldo" id="pennello-saldo" aria-live="polite"></p>
+    </div>
+
+    <p class="muted no-print">
+      Scegli cosa segnare e quante ore, poi clicca sui giorni. Un secondo clic
+      con lo stesso pennello toglie le ore, «Cancella» svuota il giorno. Un
+      giorno non supera una giornata intera: se la nuova voce non ci sta, le
+      altre le fanno posto. Sabati, domeniche e festivi non si segnano; il
+      santo patrono della tua città non è nel calendario, perché cambia da
+      comune a comune.
+    </p>
+
+    <div class="legend">
+      <span><span class="cal__voce tipo--ferie">F</span> ferie</span>
+      <span><span class="cal__voce tipo--rol">R</span> ROL</span>
+      <span><span class="cal__voce tipo--exfest">EF</span> ex festività</span>
+      <span><span class="cal__voce tipo--ferie">8</span> ore già usate</span>
+      <span><span class="cal__voce cal__voce--futura tipo--ferie">8</span> ore in programma</span>
+    </div>
+
+    <div class="mesi" id="mesi"></div>
+
+    <p class="muted">
+      Sotto ogni mese, le ore usate nel mese e le quattro righe che la busta
+      paga di quel mese stamperà: maturato e goduto sono progressivi da
+      gennaio, come nella maggior parte dei cedolini. Per i mesi che devono
+      ancora venire è quello che vedrai se prendi quanto hai in programma.
+      Alcune aziende registrano le assenze in busta con un mese di ritardo:
+      in quel caso il confronto va fatto con la busta del mese dopo.
+    </p>
+
+    <div class="actions no-print">
+      <button class="btn btn--ghost" type="button" data-azione="stampa">Stampa</button>
+      <span class="actions__gap"></span>
+      <button class="btn btn--ghost" type="button" data-azione="azzera">Cancella le ore del <span id="anno-azzera"></span></button>
+    </div>
+  </section>
+
+</main>
+
+<site-footer></site-footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/assets/js/tools/ferie.js"></script>
+</body>
+</html>

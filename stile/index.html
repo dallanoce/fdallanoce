@@ -113,6 +113,11 @@
   </div>
   <pre class="code">&lt;div class="note"&gt;&lt;p&gt;…&lt;/p&gt;&lt;/div&gt;</pre>
 
+  <div class="note note--warn">
+    <p>In ambra, per una cosa da guardare: un saldo che va sotto zero. È un avvertimento, non un errore.</p>
+  </div>
+  <pre class="code">&lt;div class="note note--warn"&gt;&lt;p&gt;…&lt;/p&gt;&lt;/div&gt;</pre>
+
 
   <p class="eyebrow">Card e tag</p>
 
@@ -238,6 +243,11 @@
       <span class="stat__key">Persone</span>
       <span class="stat__value">13</span>
     </div>
+    <div class="stat stat--warn">
+      <span class="stat__key">Saldo a fine anno</span>
+      <span class="stat__value">-12,00 h</span>
+      <span class="stat__note">pari a 1,5 giorni</span>
+    </div>
   </div>
 
   <pre class="code">&lt;div class="stats"&gt;
@@ -246,6 +256,7 @@
     &lt;span class="stat__value"&gt;194,08 €&lt;/span&gt;
   &lt;/div&gt;
   &lt;div class="stat"&gt;…&lt;/div&gt;
+  &lt;div class="stat stat--warn"&gt;…&lt;/div&gt;   la cifra in evidenza quando non va
 &lt;/div&gt;</pre>
 
 
@@ -334,6 +345,51 @@
     &lt;tfoot&gt;&lt;tr class="table__row--total"&gt;…&lt;/tr&gt;&lt;/tfoot&gt;
   &lt;/table&gt;
 &lt;/div&gt;</pre>
+
+
+  <p class="eyebrow">Tabella a estratto conto</p>
+
+  <p class="muted">
+    Quando la prima cella dice cos'è la riga, è un
+    <span class="mono">&lt;th scope="row"&gt;</span>: il lettore di schermo la
+    annuncia insieme a ogni numero della riga, e a vederla è una cella come
+    le altre. <span class="mono">.table__segno</span> incolonna il +, il − e
+    l'= di un estratto conto; <span class="mono">.table__neg</span> colora un
+    saldo sotto zero. <span class="mono">.table--fit</span> toglie la
+    larghezza minima e stringe le celle, per una tabella che deve stare
+    dentro una card.
+  </p>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table table--fit">
+        <thead>
+          <tr>
+            <th scope="col"><span class="visually-hidden">Ore</span></th>
+            <th class="table__num" scope="col">Ferie</th>
+            <th class="table__num" scope="col">ROL</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><span class="table__segno" aria-hidden="true"></span>Residuo</th><td class="table__num">40,00</td><td class="table__num table__neg">-6,00</td></tr>
+          <tr><th scope="row"><span class="table__segno" aria-hidden="true">+</span>Maturato</th><td class="table__num">73,33</td><td class="table__num">30,00</td></tr>
+          <tr><th scope="row"><span class="table__segno" aria-hidden="true">−</span>Goduto</th><td class="table__num">56,00</td><td class="table__num">36,00</td></tr>
+          <tr class="table__row--total"><th scope="row"><span class="table__segno" aria-hidden="true">=</span>Saldo</th><td class="table__num">57,33</td><td class="table__num table__neg">-12,00</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <pre class="code">&lt;table class="table table--fit"&gt;   stretta, dentro una card
+  &lt;tr&gt;
+    &lt;th scope="row"&gt;&lt;span class="table__segno" aria-hidden="true"&gt;+&lt;/span&gt;Maturato&lt;/th&gt;
+    &lt;td class="table__num"&gt;73,33&lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr class="table__row--total"&gt;
+    &lt;th scope="row"&gt;…Saldo&lt;/th&gt;
+    &lt;td class="table__num table__neg"&gt;-12,00&lt;/td&gt;   sotto zero
+  &lt;/tr&gt;
+&lt;/table&gt;</pre>
 
 
   <p class="eyebrow">Campi dentro una tabella</p>
@@ -1014,6 +1070,99 @@ L.polyline(punti, { className: "mappa__percorso" })</pre>
 
   <pre class="code">&lt;td class="table__num table__pick"&gt;21,60 €&lt;br&gt;&lt;span class="table__unit"&gt;54 kWh&lt;/span&gt;&lt;/td&gt;
 &lt;td class="table__num table__pick table__best"&gt;…&lt;/td&gt;   la migliore in assoluto</pre>
+
+
+  <p class="eyebrow">Calendario da segnare</p>
+
+  <p class="muted">
+    Componenti della sezione 13 del foglio di stile, usati dal piano ferie.
+    I mesi li costruisce il JavaScript; qui sotto c'è una settimana scritta a
+    mano. Un giorno lavorativo è un <span class="mono">&lt;button&gt;</span>,
+    gli altri sono <span class="mono">&lt;span&gt;</span> e restano fuori dalla
+    navigazione da tastiera. Oggi si marca con
+    <span class="mono">aria-current="date"</span>, non con una classe.
+  </p>
+
+  <section class="mese" aria-labelledby="demo-mese">
+    <h2 class="mese__titolo" id="demo-mese">Ottobre <span class="mese__anno">2027</span></h2>
+    <div class="cal">
+      <span class="cal__dow" aria-hidden="true">lun</span>
+      <span class="cal__dow" aria-hidden="true">mar</span>
+      <span class="cal__dow" aria-hidden="true">mer</span>
+      <span class="cal__dow" aria-hidden="true">gio</span>
+      <span class="cal__dow" aria-hidden="true">ven</span>
+      <span class="cal__dow" aria-hidden="true">sab</span>
+      <span class="cal__dow" aria-hidden="true">dom</span>
+      <span class="cal__giorno cal__giorno--festa" title="San Francesco d'Assisi"><span class="cal__num">4</span><span class="visually-hidden">San Francesco d'Assisi</span></span>
+      <button type="button" class="cal__giorno" aria-label="Martedì 5 ottobre 2027: ferie 8 h"><span class="cal__num">5</span><span class="cal__voce tipo--ferie"><span>F</span><span>8</span></span></button>
+      <button type="button" class="cal__giorno" aria-current="date" aria-label="Mercoledì 6 ottobre 2027: ROL 4 h, ex festività 4 h"><span class="cal__num">6</span><span class="cal__voce tipo--rol"><span>R</span><span>4</span></span><span class="cal__voce tipo--exfest"><span>EF</span><span>4</span></span></button>
+      <button type="button" class="cal__giorno" aria-label="Giovedì 7 ottobre 2027: ferie 8 h"><span class="cal__num">7</span><span class="cal__voce cal__voce--futura tipo--ferie"><span>F</span><span>8</span></span></button>
+      <button type="button" class="cal__giorno" aria-label="Venerdì 8 ottobre 2027"><span class="cal__num">8</span></button>
+      <span class="cal__giorno cal__giorno--riposo"><span class="cal__num">9</span></span>
+      <span class="cal__giorno cal__giorno--riposo"><span class="cal__num">10</span></span>
+    </div>
+  </section>
+
+  <pre class="code">&lt;section class="mese"&gt;
+  &lt;h2 class="mese__titolo"&gt;Ottobre &lt;span class="mese__anno"&gt;2027&lt;/span&gt;&lt;/h2&gt;
+  &lt;div class="cal"&gt;
+    &lt;span class="cal__dow" aria-hidden="true"&gt;lun&lt;/span&gt;   ×7
+    &lt;span aria-hidden="true"&gt;&lt;/span&gt;   una casella vuota per ogni giorno prima dell'1
+    &lt;span class="cal__giorno cal__giorno--festa"&gt;…&lt;/span&gt;   anche --riposo, --fuori
+    &lt;button class="cal__giorno" aria-current="date" aria-label="…"&gt;
+      &lt;span class="cal__num"&gt;6&lt;/span&gt;
+      &lt;span class="cal__voce tipo--rol"&gt;&lt;span&gt;R&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;/span&gt;
+    &lt;/button&gt;
+    &lt;button class="cal__giorno"&gt;
+      … &lt;span class="cal__voce cal__voce--futura tipo--ferie"&gt;…&lt;/span&gt;   in programma
+    &lt;/button&gt;
+  &lt;/div&gt;
+  &lt;table class="table table--fit"&gt;…&lt;/table&gt;   il riepilogo del mese
+&lt;/section&gt;</pre>
+
+  <p class="figcap">
+    Le classi <span class="mono">tipo--ferie</span>, <span class="mono">tipo--rol</span>
+    e <span class="mono">tipo--exfest</span> non colorano niente da sole: mettono un
+    colore in <span class="mono">--voce</span>, e lo legge chi ne ha bisogno. Sono i
+    colori delle serie dei grafici, quindi nessun token nuovo. Più mesi si mettono
+    in <span class="mono">.mesi</span>, che ne affianca due dove c'è posto.
+  </p>
+
+  <p class="muted">
+    Il pennello: la barra che dice cosa segna un clic su un giorno. È
+    <span class="mono">position: sticky</span> dentro la sezione del calendario,
+    quindi resta in cima allo schermo finché si scorrono i mesi. I chip sono
+    <span class="mono">.chip</span> con lo stato in
+    <span class="mono">aria-pressed</span>; <span class="mono">.chip--voce</span>
+    aggiunge il pallino del colore della voce e, premuto, lo usa come fondo.
+  </p>
+
+  <!-- Il div intorno limita lo sticky a sé stesso: senza, il pennello di
+       esempio resterebbe attaccato in cima per tutto il resto della pagina. -->
+  <div>
+  <div class="pennello">
+    <div class="pennello__strumenti" role="group" aria-label="Esempio di pennello">
+      <button class="chip chip--voce tipo--ferie" type="button" aria-pressed="true">Ferie</button>
+      <button class="chip chip--voce tipo--rol" type="button" aria-pressed="false">ROL</button>
+      <button class="chip chip--voce tipo--exfest" type="button" aria-pressed="false">Ex festività</button>
+      <button class="chip chip--voce tipo--cancella" type="button" aria-pressed="false">Cancella</button>
+      <label class="pennello__ore">
+        Ore
+        <input class="field__input field__input--compact field__input--num field__input--xs" type="text" value="8">
+      </label>
+    </div>
+    <p class="pennello__saldo">A fine anno · <span class="pennello__sigla tipo--ferie">F</span> <b>104 h</b> · <span class="pennello__sigla tipo--rol">R</span> <b class="pennello__neg">-12 h</b></p>
+  </div>
+  </div>
+
+  <pre class="code">&lt;div class="pennello no-print"&gt;
+  &lt;div class="pennello__strumenti" role="group" aria-label="…"&gt;
+    &lt;button class="chip chip--voce tipo--ferie" aria-pressed="true"&gt;Ferie&lt;/button&gt;
+    …
+    &lt;label class="pennello__ore"&gt;Ore &lt;input class="field__input …"&gt;&lt;/label&gt;
+  &lt;/div&gt;
+  &lt;p class="pennello__saldo"&gt;… &lt;b class="pennello__neg"&gt;-12 h&lt;/b&gt;&lt;/p&gt;
+&lt;/div&gt;</pre>
 
 
   <p class="eyebrow">Colori</p>
