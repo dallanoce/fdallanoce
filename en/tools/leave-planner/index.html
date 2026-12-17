@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leave planner — Francesco Dallanoce</title>
+  <meta name="description" content="Annual leave, ROL and ex festività in hours: what you accrue, what you have used, what your payslip will show and what is left at year end. All in the browser.">
+
+  <link rel="canonical" href="/en/tools/leave-planner/">
+  <link rel="alternate" hreflang="it" href="/it/strumenti/ferie/">
+  <link rel="alternate" hreflang="en" href="/en/tools/leave-planner/">
+  <link rel="alternate" hreflang="x-default" href="/en/tools/leave-planner/">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/tema.js"></script>
+  <script src="/assets/js/i18n.js"></script>
+  <script src="/assets/js/layout.js"></script>
+</head>
+<body>
+
+<site-header></site-header>
+
+<!--
+  Gli id dei campi (anno, annue-ferie, residui-rol, mesi…) sono in italiano
+  anche qui, ed è voluto: un solo file JavaScript, ferie.js, serve tutti e
+  due gli alberi.
+
+  I mesi del calendario e le righe del riepilogo li costruisce ferie.js:
+  qui ci sono le etichette, le intestazioni e le spiegazioni, che sono testo
+  della pagina e quindi vanno scritte nella lingua della pagina.
+
+  ROL ed ex festività non hanno un equivalente inglese: restano in italiano,
+  dentro <span lang="it"> perché un lettore di schermo li pronunci giusti.
+-->
+<main id="contenuto" class="wrap wrap--wide page">
+
+  <h1 class="title title--page">Leave planner</h1>
+  <p class="lede">
+    Annual leave, <span lang="it">ROL</span> and <span lang="it">ex festività</span>,
+    in hours: how much you have accrued, how much you have used, and how much
+    will be left at the end of the year with what you have planned.
+  </p>
+
+  <div class="note">
+    <p>
+      Everything is worked out in your browser and the plan is saved on this
+      computer only, one year at a time: you can close the page and find it
+      as you left it.
+    </p>
+    <p>
+      The logic is the Italian payslip's: each kind of leave accrues one
+      twelfth of its yearly amount every month, and the balance is what was
+      carried over from last year, plus what has accrued, minus what has been
+      taken. Your contract may have rules of its own: use this to plan, not
+      as an official count.
+    </p>
+    <p>
+      <span lang="it">ROL</span> (<span lang="it">riduzione dell'orario di lavoro</span>)
+      are paid hours off that most Italian contracts grant on top of annual
+      leave. <span lang="it">Ex festività</span> are paid hours off that make
+      up for the public holidays abolished in 1977.
+    </p>
+  </div>
+
+
+  <p class="eyebrow">At a glance</p>
+
+  <div class="stack">
+    <p class="muted" id="riferimento"></p>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="stat__key">Accrued to date</span>
+        <span class="stat__value" id="tot-maturato">—</span>
+        <span class="stat__note" id="nota-maturato"></span>
+      </div>
+      <div class="stat">
+        <span class="stat__key">Used to date</span>
+        <span class="stat__value" id="tot-usato">—</span>
+        <span class="stat__note" id="nota-usato"></span>
+      </div>
+      <div class="stat">
+        <span class="stat__key">Planned</span>
+        <span class="stat__value" id="tot-pianificato">—</span>
+        <span class="stat__note" id="nota-pianificato"></span>
+      </div>
+      <div class="stat stat--hero" id="riquadro-fine">
+        <span class="stat__key">Balance at year end</span>
+        <span class="stat__value" id="tot-fine">—</span>
+        <span class="stat__note" id="nota-fine"></span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table" id="tab-sintesi">
+        <thead>
+          <tr>
+            <th scope="col"><span class="visually-hidden">Hours</span></th>
+            <th class="table__num" scope="col">Annual leave</th>
+            <th class="table__num" scope="col"><span lang="it">ROL</span></th>
+            <th class="table__num" scope="col"><span lang="it">Ex festività</span></th>
+            <th class="table__num" scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="note note--warn" id="avvisi" hidden></div>
+
+    <p class="muted">
+      All in hours. It reads top to bottom like a bank statement: the balance
+      at year end is today's, plus what is still to accrue, minus what you
+      have planned. Accrued to date includes the current month's share, which
+      already appears on this month's payslip.
+    </p>
+  </div>
+
+
+  <p class="eyebrow">Starting data</p>
+
+  <details class="panel no-print" id="pannello-dati" open>
+    <summary class="panel__head">
+      <span class="panel__step">1</span>
+      <span class="panel__title">Year and contract</span>
+      <span class="panel__hint">All in hours. Each year has its own plan, saved separately.</span>
+    </summary>
+    <div class="panel__body">
+      <div class="form form--inline">
+        <div class="field">
+          <label class="field__label" for="anno">Year</label>
+          <input class="field__input field__input--compact field__input--num" type="number"
+                 id="anno" min="2000" max="2100" step="1" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label class="field__label" for="ore-giorno">Hours in a working day</label>
+          <input class="field__input field__input--compact field__input--num" type="text"
+                 inputmode="decimal" id="ore-giorno" data-campo="oreGiorno">
+        </div>
+        <div class="field">
+          <label class="field__label" for="assunzione">Start date</label>
+          <input class="field__input field__input--compact" type="date"
+                 id="assunzione" data-campo="assunzione">
+        </div>
+      </div>
+      <p class="field__hint">
+        Changing the year opens that year's plan; a new year starts with the
+        same yearly amounts and nothing carried over. Leave the start date
+        empty if you joined before the chosen year. If it falls within the
+        year, accrual starts with the month you joined, which counts only if
+        you work at least 15 days of it.
+      </p>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Kind</th>
+              <th class="table__num" scope="col">Accrued in a year</th>
+              <th class="table__num" scope="col">Carried over from last year</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Annual leave</th>
+              <td class="table__num">
+                <input class="field__input field__input--compact field__input--num field__input--sm"
+                       type="text" inputmode="decimal" id="annue-ferie" data-campo="annue.ferie"
+                       aria-label="Annual leave: hours accrued in a year">
+                <span class="table__unit">h</span>
+              </td>
+              <td class="table__num">
+                <input class="field__input field__input--compact field__input--num field__input--sm"
+                       type="text" inputmode="decimal" id="residui-ferie" data-campo="residui.ferie"
+                       aria-label="Annual leave: hours carried over from last year">
+                <span class="table__unit">h</span>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row"><span lang="it">ROL</span></th>
+              <td class="table__num">
+                <input class="field__input field__input--compact field__input--num field__input--sm"
+                       type="text" inputmode="decimal" id="annue-rol" data-campo="annue.rol"
+                       aria-label="ROL: hours accrued in a year">
+                <span class="table__unit">h</span>
+              </td>
+              <td class="table__num">
+                <input class="field__input field__input--compact field__input--num field__input--sm"
+                       type="text" inputmode="decimal" id="residui-rol" data-campo="residui.rol"
+                       aria-label="ROL: hours carried over from last year">
+                <span class="table__unit">h</span>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row"><span lang="it">Ex festività</span></th>
+              <td class="table__num">
+                <input class="field__input field__input--compact field__input--num field__input--sm"
+                       type="text" inputmode="decimal" id="annue-exfest" data-campo="annue.exfest"
+                       aria-label="Ex festività: hours accrued in a year">
+                <span class="table__unit">h</span>
+              </td>
+              <td class="table__num">
+                <input class="field__input field__input--compact field__input--num field__input--sm"
+                       type="text" inputmode="decimal" id="residui-exfest" data-campo="residui.exfest"
+                       aria-label="Ex festività: hours carried over from last year">
+                <span class="table__unit">h</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="field__hint">
+        The yearly amounts come from your contract; the starting values (22
+        days of annual leave, 72 hours of <span lang="it">ROL</span>, 4 days of
+        <span lang="it">ex festività</span>) are only an example. What was
+        carried over is the balance at the end of December: it is on the
+        December payslip as <span lang="it">«Saldo»</span>, or on the January
+        one as <span lang="it">«Residuo AP»</span>. It can be negative.
+      </p>
+    </div>
+  </details>
+
+
+  <p class="eyebrow">Calendar <span id="anno-calendario"></span></p>
+
+  <section class="stack" aria-label="Calendar">
+
+    <!-- Il pennello: cosa segna un clic su un giorno. Resta in vista
+         mentre si scorrono i mesi, con il saldo di fine anno accanto. -->
+    <div class="pennello no-print">
+      <div class="pennello__strumenti" role="group" aria-label="What a click on a day marks">
+        <button class="chip chip--voce tipo--ferie" type="button" data-pennello="ferie" aria-pressed="true">Annual leave</button>
+        <button class="chip chip--voce tipo--rol" type="button" data-pennello="rol" aria-pressed="false"><span lang="it">ROL</span></button>
+        <button class="chip chip--voce tipo--exfest" type="button" data-pennello="exfest" aria-pressed="false"><span lang="it">Ex festività</span></button>
+        <button class="chip chip--voce tipo--cancella" type="button" data-pennello="cancella" aria-pressed="false">Clear</button>
+        <label class="pennello__ore">
+          Hours
+          <input class="field__input field__input--compact field__input--num field__input--xs"
+                 type="text" inputmode="decimal" id="pennello-ore">
+        </label>
+      </div>
+      <p class="pennello__saldo" id="pennello-saldo" aria-live="polite"></p>
+    </div>
+
+    <p class="muted no-print">
+      Choose what to mark and how many hours, then click the days. A second
+      click with the same brush removes the hours; “Clear” empties the day. A
+      day never holds more than a full working day: if the new entry does not
+      fit, the others make room for it. Saturdays, Sundays and public holidays
+      cannot be marked; your town's patron saint's day is not in the calendar,
+      because it changes from town to town.
+    </p>
+
+    <div class="legend">
+      <span><span class="cal__voce tipo--ferie">AL</span> annual leave</span>
+      <span><span class="cal__voce tipo--rol">R</span> <span lang="it">ROL</span></span>
+      <span><span class="cal__voce tipo--exfest">EF</span> <span lang="it">ex festività</span></span>
+      <span><span class="cal__voce tipo--ferie">8</span> hours already used</span>
+      <span><span class="cal__voce cal__voce--futura tipo--ferie">8</span> hours planned</span>
+    </div>
+
+    <div class="mesi" id="mesi"></div>
+
+    <p class="muted">
+      Under each month, the hours used that month and the four lines that
+      month's payslip will print: accrued and taken are running totals from
+      January, as on most Italian payslips. For months still to come, it is
+      what you will see if you take what you have planned. Some employers
+      record absences on the payslip a month late: if yours does, compare with
+      the following month's payslip.
+    </p>
+
+    <div class="actions no-print">
+      <button class="btn btn--ghost" type="button" data-azione="stampa">Print</button>
+      <span class="actions__gap"></span>
+      <button class="btn btn--ghost" type="button" data-azione="azzera">Delete the hours of <span id="anno-azzera"></span></button>
+    </div>
+  </section>
+
+</main>
+
+<site-footer></site-footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/assets/js/tools/ferie.js"></script>
+</body>
+</html>

@@ -29,14 +29,16 @@ known, and what `x-default` points at.
 │   ├── articoli/                  links out to published articles
 │   └── strumenti/                 tool index
 │       ├── grigliata/            one tool = one folder
-│       └── viaggio/              trip cost: map, route, cost comparison
+│       ├── viaggio/              trip cost: map, route, cost comparison
+│       └── ferie/                leave planner: calendar, payslip, balances
 ├── en/                            English tree, same shape
 │   ├── index.html
 │   ├── cv/
 │   ├── articles/
 │   └── tools/
 │       ├── barbecue/
-│       └── trip-cost/
+│       ├── trip-cost/
+│       └── leave-planner/
 ├── stile/                         style guide (noindex, Italian only, not in the nav)
 ├── assets/                        shared by both trees, never duplicated
 │   ├── css/style.css              the entire stylesheet

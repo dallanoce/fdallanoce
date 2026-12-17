@@ -69,14 +69,16 @@ reasoning when it is not obvious.
 │   ├── articoli/index.html
 │   └── strumenti/index.html
 │       ├── grigliata/            one tool = one folder
-│       └── viaggio/              costo del viaggio: mappa, percorso, confronto
+│       ├── viaggio/              costo del viaggio: mappa, percorso, confronto
+│       └── ferie/                piano ferie: calendario, busta paga, saldi
 ├── en/                            albero inglese, stessa forma
 │   ├── index.html
 │   ├── cv/index.html
 │   ├── articles/index.html
 │   └── tools/index.html
 │       ├── barbecue/
-│       └── trip-cost/
+│       ├── trip-cost/
+│       └── leave-planner/
 ├── stile/index.html               style guide, noindex, Italian only, not in the nav
 ├── assets/
 │   ├── css/style.css              the entire stylesheet
@@ -146,7 +148,8 @@ that was chosen deliberately over keeping both languages inside one document.
 
 **URLs are translated too.** `/it/articoli/` ↔ `/en/articles/`,
 `/it/strumenti/` ↔ `/en/tools/`, `/it/strumenti/grigliata/` ↔
-`/en/tools/barbecue/`, `/it/strumenti/viaggio/` ↔ `/en/tools/trip-cost/`. `cv` happens to be the same word in both. Because the
+`/en/tools/barbecue/`, `/it/strumenti/viaggio/` ↔ `/en/tools/trip-cost/`,
+`/it/strumenti/ferie/` ↔ `/en/tools/leave-planner/`. `cv` happens to be the same word in both. Because the
 pairing is declared per page in `hreflang`, translated slugs cost nothing extra to
 maintain — there is no central routing table to keep in sync.
 
@@ -372,6 +375,10 @@ Written down so future changes do not drift.
   `:root[data-tema="chiaro"]` (light) and the `@media print` block.
   `--mappa-filtro` follows the same rule although it is a filter, not a colour:
   OpenStreetMap tiles exist only light, so the dark theme inverts them with it.
+- **`.table__num` needs `.table` in front of it.** On its own it is 0,1,0 and
+  loses to `.table th, .table td { text-align: left }` at 0,1,1, which silently
+  left-aligned every number column on the site until the leave planner fixed it
+  with `.table .table__num`. Same family of trap as `.prose` below.
 - **CSS specificity trap in `.prose`.** Vertical rhythm comes from
   `.prose > * + * { margin-top }` (specificity 0,1,0). Adding a type-based reset
   like `.prose p { margin: 0 }` (0,1,1) silently wins and collapses the spacing.
@@ -393,6 +400,43 @@ Written down so future changes do not drift.
   and keeps its literal name in both languages. Saving the displayed name instead
   would give anyone who switches language a half-translated shopping list. The
   same applies to category keys (`carne`, not `Carne`).
+
+### The leave planner
+
+- **Accrual follows the payslip, not the calendar.** Each kind of leave accrues
+  one twelfth of its yearly hours per month, as a whole month or not at all.
+  The hire month counts only with at least `SOGLIA_GIORNI_MESE` (15) days of
+  employment in it, the usual rule in Italian national contracts. A month's
+  share counts as accrued from the first day of that month, because it is on
+  that month's payslip — so "accrued to date" includes the current month.
+- **"Today" decides used vs planned.** Hours on days up to and including today
+  are used, later ones planned. For a past year everything is used; for a
+  future year everything is planned and nothing has accrued yet. That is why
+  the page states the reference date above the figures.
+- **Only working days count.** Weekends (`GIORNI_LAVORATIVI`), national
+  holidays and days before the start date are drawn as text, not buttons, and
+  hours stored on them are ignored by `calcola()`. Changing the start date
+  therefore hides earlier entries instead of deleting them.
+- **The holidays are computed, not listed per year.** Fixed dates plus Easter
+  Sunday and Monday, with Easter from the anonymous Gregorian algorithm.
+  4 October (San Francesco) is a national holiday again from 2026 (law
+  151/2025), hence `dal: 2026` on its entry. Patron saints are left out on
+  purpose: they change from town to town.
+- **One plan per year in `localStorage`**, under the key `ferie`, holding only
+  numbers, dates and the keys `ferie`, `rol`, `exfest` — never translated
+  text, for the same reason as `grigliata.js`. A year opened for the first time
+  copies the contract (hours per day, start date, yearly amounts) from the year
+  being left, with nothing carried over.
+- **A day holds at most one full working day.** Marking an entry that does not
+  fit shrinks the day's other entries; clicking the same entry with the same
+  hours again removes it. Both rules are in `segnaGiorno()`.
+- **The calendar is rebuilt on every change**, and focus is put back on the
+  day that had it, so keyboard users do not lose their place. The brush bar
+  is `position: sticky` inside the calendar `<section>`; `.cal__giorno` has a
+  `scroll-margin-top` so a focused day does not scroll under it.
+- **No new colour tokens.** The three kinds of leave reuse `--serie-1/2/3`
+  through the `tipo--*` classes, which only set `--voce`. In print the chips
+  lose their fill (browsers drop backgrounds) and become outlined text.
 
 ### The trip cost tool
 

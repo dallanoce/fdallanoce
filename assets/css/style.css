@@ -21,9 +21,10 @@
    10. Tool grandi   — pannelli, tabelle, barre, liste con spunta
    11. Guida         — parti, formule, schede, laboratori (guida correlazione)
    12. Mappa         — cartina con percorso (costo del viaggio)
-   13. Footer
-   14. Utility
-   15. Stampa
+   13. Calendario    — mesi da segnare giorno per giorno (piano ferie)
+   14. Footer
+   15. Utility
+   16. Stampa
    ========================================================================== */
 
 
@@ -608,6 +609,9 @@ a:hover { color: var(--accent-deep); }
 .note p { margin: 0; }
 .note p + p { margin-top: var(--s-2); }
 
+/* La stessa nota in ambra: qualcosa da guardare, non un errore. */
+.note--warn { border-left-color: var(--warm); background: var(--warm-soft); }
+
 .code {
   font-family: var(--font-mono);
   font-size: var(--t-xs);
@@ -799,6 +803,10 @@ a:hover { color: var(--accent-deep); }
 .stat--hero { background: var(--accent-soft); border-color: var(--accent); }
 .stat--hero .stat__value { color: var(--accent-deep); }
 
+/* La cifra in evidenza quando dice una cosa che non va: un saldo sotto zero. */
+.stat--warn { background: var(--warm-soft); border-color: var(--warm); }
+.stat--warn .stat__value { color: var(--warm); }
+
 
 /* --- Pannello richiudibile ------------------------------------------------
 
@@ -892,8 +900,11 @@ a:hover { color: var(--accent-deep); }
   vertical-align: bottom;
 }
 
-/* Numeri: a destra e in monospace, così le colonne si leggono in verticale */
-.table__num { text-align: right; }
+/* Numeri: a destra e in monospace, così le colonne si leggono in verticale.
+   Il selettore ha bisogno di .table davanti: da solo .table__num vale
+   0,1,0 e perdeva contro .table th / .table td qui sopra (0,1,1), che
+   rimettevano a sinistra tutte le colonne di numeri del sito. */
+.table .table__num { text-align: right; }
 .table td.table__num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -922,6 +933,38 @@ a:hover { color: var(--accent-deep); }
 
 /* Riga che non entra nel totale perché le manca un dato */
 .table__row--warn { background: var(--accent-soft); }
+
+/* Intestazione di riga: la prima cella di una riga quando dice cos'è la
+   riga ("Saldo", "Maturato"). È un <th scope="row"> per i lettori di
+   schermo, ma a vederla è una cella come le altre: senza questa regola il
+   browser la scriverebbe in grassetto. Il selettore con [scope] la
+   distingue dalle intestazioni di gruppo, che restano come sono. */
+.table th[scope="row"] { font-weight: 400; color: var(--ink-2); }
+.table__row--total th[scope="row"] {
+  font-weight: 500;
+  color: var(--ink);
+  border-bottom: none;
+  border-top: 1px solid var(--rule);
+}
+
+/* Il segno davanti a una riga di estratto conto (+, −, =): incolonnato,
+   così i nomi delle righe partono tutti dallo stesso punto. */
+.table__segno {
+  display: inline-block;
+  width: 1.25em;
+  font-family: var(--font-mono);
+  color: var(--ink-3);
+}
+
+/* Un numero da guardare: un saldo sotto zero. Il td nel selettore serve a
+   vincere su .table__row--total td, che altrimenti lo riporterebbe a --ink. */
+.table td.table__neg { color: var(--warm); }
+
+/* Tabella stretta: senza la larghezza minima di .table e con le celle più
+   strette, per stare dentro una card (il riepilogo sotto un mese). */
+.table--fit { min-width: 0; }
+.table--fit th,
+.table--fit td { padding: var(--s-1) var(--s-2); }
 
 /* Unità di misura accanto a un campo o a un numero */
 .table__unit {
@@ -1767,7 +1810,229 @@ a:hover { color: var(--accent-deep); }
 
 
 /* ==========================================================================
-   13. FOOTER
+   13. CALENDARIO — mesi da segnare giorno per giorno
+
+   Lo usa oggi il piano ferie. Ogni mese è una card con la griglia dei
+   giorni e, sotto, una tabella stretta (.table--fit). Sopra tutti i mesi
+   c'è il pennello: la barra che dice cosa segna un clic su un giorno, e
+   che resta in vista mentre si scorre.
+   ========================================================================== */
+
+/* Il colore di una voce (ferie, ROL, ex festività). Queste classi non
+   colorano niente da sole: mettono il colore in --voce, e lo legge chi ne
+   ha bisogno — la casella di un giorno, il chip del pennello. Sono i colori
+   delle serie dei grafici (sezione 1), già definiti nei due temi e nella
+   stampa: nessun token nuovo. */
+.tipo--ferie    { --voce: var(--serie-1); }
+.tipo--rol      { --voce: var(--serie-3); }
+.tipo--exfest   { --voce: var(--serie-2); }
+.tipo--cancella { --voce: var(--ink-2); }
+
+/* --- Pennello -------------------------------------------------------------
+
+   position: sticky lo tiene attaccato al bordo alto della finestra finché
+   è in vista il suo contenitore, cioè la sezione del calendario: sopra e
+   sotto quella sezione torna al suo posto. Il fondo pieno serve a coprire
+   i mesi che gli scorrono sotto. */
+.pennello {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-5);
+  padding-block: var(--s-3);
+  margin-bottom: var(--s-4);
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* I chip e il campo delle ore stanno nello stesso contenitore flessibile,
+   così sul telefono vanno a capo uno per uno e il campo si mette accanto
+   all'ultimo chip invece di prendersi una riga tutta sua: la barra resta
+   attaccata in cima allo schermo, e ogni riga in più è calendario in meno. */
+.pennello__strumenti {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.pennello__ore {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-left: var(--s-2);
+  font-size: var(--t-sm);
+  font-weight: 500;
+}
+
+.pennello__saldo {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+}
+.pennello__saldo b { font-weight: 500; color: var(--ink); }
+.pennello__saldo b.pennello__neg { color: var(--warm); }
+
+/* La sigla di una voce nel colore della voce. */
+.pennello__sigla { font-weight: 500; color: var(--voce); }
+
+/* Un chip con il pallino del colore della sua voce; premuto, si riempie
+   di quel colore. È .chip della sezione 11: lo stato resta aria-pressed. */
+.chip--voce::before {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: var(--voce);
+}
+.chip--voce[aria-pressed="true"] {
+  background: var(--voce);
+  border-color: var(--voce);
+  color: var(--paper);
+}
+.chip--voce[aria-pressed="true"]::before { background: var(--paper); }
+
+/* --- Mesi ----------------------------------------------------------------
+
+   Due mesi per riga dove c'è posto, uno solo sul telefono. min(100%, …)
+   impedisce alla colonna di essere più larga dello schermo quando lo
+   schermo è più stretto di 24rem. */
+.mesi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--s-5);
+}
+
+.mese {
+  display: grid;
+  gap: var(--s-3);
+  align-content: start;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  padding: var(--s-4);
+}
+@media (max-width: 34rem) { .mese { padding: var(--s-3); } }
+
+.mese__titolo {
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.mese__anno {
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+/* La griglia: sette colonne uguali. minmax(0, 1fr) e non 1fr, altrimenti
+   una casella con dentro una scritta lunga allargherebbe la sua colonna. */
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.cal__dow {
+  padding-bottom: var(--s-1);
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  text-align: center;
+}
+
+/* Un giorno. Quelli lavorativi sono <button>, gli altri <span>: la regola
+   di base vale per tutti e due, il cursore e il passaggio del mouse solo
+   per i bottoni. */
+.cal__giorno {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: var(--s-1);
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  /* Quando la tastiera porta il focus su un giorno, il browser lo fa
+     scorrere in vista: questo margine lo ferma sotto il pennello invece
+     che sotto la barra, dove resterebbe coperto. */
+  scroll-margin-top: 8rem;
+}
+button.cal__giorno { cursor: pointer; transition: border-color var(--speed) ease; }
+button.cal__giorno:hover { border-color: var(--accent); }
+
+/* Sabati, domeniche, festivi e giorni prima dell'assunzione: niente
+   casella, solo il numero in tono minore. I festivi lo hanno in ambra. */
+.cal__giorno--riposo,
+.cal__giorno--festa,
+.cal__giorno--fuori {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-3);
+}
+.cal__giorno--festa .cal__num { color: var(--warm); }
+.cal__giorno--fuori { opacity: 0.45; }
+
+/* Oggi. aria-current="date" è anche quello che legge lo screen reader:
+   nessuna classe "is-today" da tenere allineata. */
+.cal__giorno[aria-current="date"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.cal__num {
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  line-height: 1.3;
+}
+
+/* Le ore di una voce dentro un giorno: piene se il giorno è passato (ore
+   usate), solo bordate se è ancora da venire (ore in programma).
+
+   Dentro ci sono due pezzi, la sigla e le ore. Sono elementi di una riga
+   flessibile che va a capo: dove la casella è larga stanno affiancati
+   ("R 4,5"), sul telefono la sigla sta sopra e le ore sotto, invece di
+   restare tagliate a metà. */
+.cal__voce {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.35em;
+  padding-inline: 2px;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--paper);
+  background: var(--voce);
+  border: 1px solid var(--voce);
+  border-radius: var(--radius);
+}
+.cal__voce--futura { color: var(--voce); background: transparent; }
+
+/* Sul telefono ogni pixel della casella serve al testo. */
+@media (max-width: 34rem) { .cal__giorno { padding: 2px; } }
+
+/* Nella legenda le stesse caselline stanno in riga con il testo. */
+.legend .cal__voce { display: inline-flex; }
+
+
+/* ==========================================================================
+   14. FOOTER
    ========================================================================== */
 
 .footer {
@@ -1792,7 +2057,7 @@ a:hover { color: var(--accent-deep); }
 
 
 /* ==========================================================================
-   14. UTILITY — poche e mirate
+   15. UTILITY — poche e mirate
    ========================================================================== */
 
 .stack-sm > * + * { margin-top: var(--s-3); }
@@ -1807,7 +2072,7 @@ a:hover { color: var(--accent-deep); }
 
 
 /* ==========================================================================
-   15. STAMPA
+   16. STAMPA
    Quello che si stampa è il contenuto: testata, footer e comandi restano
    fuori. Un tool marca con .no-print i suoi moduli e i suoi bottoni, e con
    .print-only le righe che hanno senso solo sul foglio (un'intestazione con
@@ -1878,6 +2143,14 @@ a:hover { color: var(--accent-deep); }
   .plate, .move, .callout, .table-wrap, .formula { break-inside: avoid; }
   .part { break-before: page; }
   .part:first-of-type { break-before: auto; }
+
+  /* Calendario (sezione 13): i fondi non si stampano, e le ore di un
+     giorno sono testo color carta su un fondo colorato. Sulla carta
+     diventano testo nero in un riquadro, pieno o tratteggiato come a
+     schermo è pieno o solo bordato. */
+  .mese { break-inside: avoid; }
+  .cal__voce { color: var(--ink); background: none; border-color: var(--ink); }
+  .cal__voce--futura { border-style: dashed; }
 
   a { color: var(--ink); text-decoration: none; }
 }
