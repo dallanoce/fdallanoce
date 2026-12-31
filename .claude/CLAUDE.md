@@ -486,6 +486,10 @@ Written down so future changes do not drift.
   filename it declares is stale and irrelevant), and the script refuses data
   older than 21 days so a dead link turns into a failed run instead of frozen
   prices. The xlsx is read with `zipfile` + `xml.etree`: still stdlib only.
+- **The bulletin's date cell comes in two formats.** Until 7 December 2026 it
+  was a real Excel date (a serial number); since 14 December it is the text
+  `2026-12-14`, which broke two weekly runs. `data_da_excel()` accepts both and
+  still refuses anything else, because `04/05/2026` would be ambiguous.
 - **The bulletin has no CNG.** `carburanti.json` holds petrol, diesel and LPG
   only; the page uses its rough fallback for `metano`, labelled "valore
   indicativo", exactly as it does for electricity. If the file is missing or

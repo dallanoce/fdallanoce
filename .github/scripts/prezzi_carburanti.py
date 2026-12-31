@@ -135,7 +135,7 @@ def leggi_foglio(dati):
     """Il primo foglio del file come { numero di riga: { "B": valore } }.
 
     I valori sono stringhe così come stanno nel file: un numero resta
-    "1969.6", e una data resta il suo numero di serie Excel. Ritorna anche
+    "1969.6", e una data resta com'è scritta (vedi data_da_excel). Ritorna anche
     se il file conta le date dal 1904 invece che dal 1900."""
     try:
         archivio = zipfile.ZipFile(io.BytesIO(dati))
@@ -195,9 +195,24 @@ def normalizza(testo):
 
 
 def data_da_excel(valore, dal_1904):
-    """Una data Excel è un numero di giorni da un'origine fissa. L'origine
-    "30 dicembre 1899" e non 1° gennaio 1900 è voluta: compensa un vecchio
-    errore di Excel, che conta un 29 febbraio 1900 mai esistito."""
+    """La data dei prezzi, che la Commissione ha scritto in due modi:
+
+    - come data vera di Excel, cioè un numero di giorni da un'origine fissa
+      ("46363"). L'origine "30 dicembre 1899" e non 1° gennaio 1900 è voluta:
+      compensa un vecchio errore di Excel, che conta un 29 febbraio 1900 mai
+      esistito;
+    - come testo "2026-12-14", dal bollettino del 14 dicembre 2026.
+
+    Si accettano tutti e due, perché può tornare al primo in ogni momento.
+    Altri formati no: di "04/05/2026" non si saprebbe qual è il mese."""
+    # Dopo il giorno può esserci un'ora ("2026-12-14T00:00:00"): si ignora
+    iso = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})([T ].*)?", valore.strip())
+    if iso:
+        try:
+            return date(int(iso.group(1)), int(iso.group(2)), int(iso.group(3)))
+        except ValueError:
+            raise ValueError("la data dei prezzi non esiste: " + valore[:40])
+
     try:
         giorni = float(valore)
     except ValueError:
